@@ -1,6 +1,9 @@
 # Files the lessons write (Git ignores them; the checkpoints say when a lesson adds more)
 data/dirty_table.csv
 data/quarantine.csv
+# The tracking store of lesson MLE3: a database and the files of each run
+mlflow.db
+mlruns/
 # Python and tools
 .venv/
 __pycache__/
