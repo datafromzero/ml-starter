@@ -4,6 +4,8 @@ data/quarantine.csv
 # The tracking store of lesson MLE3: a database and the files of each run
 mlflow.db
 mlruns/
+# The model file of lesson MLE13: made from the registry by `python -m ml_starter.export`
+model/
 # Python and tools
 .venv/
 __pycache__/
