@@ -1,4 +1,5 @@
 """Serve the churn model behind an HTTP API: one endpoint that scores a person and one that says whether the service is ready.
+Every score is logged (lesson MLE14): the inputs, the chance, the milliseconds and the dollars.
 
     uv run uvicorn ml_starter.serve:app --port 8000
 
@@ -7,6 +8,7 @@ The model is a file (model/churn.skops, written by `python -m ml_starter.export`
 
 import json
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from pydantic import BaseModel
 
 from ml_starter.config import FEATURES, ROOT
 from ml_starter.contract import ChurnRequest
+from ml_starter.requestlog import log_request
 
 # skops refuses a type it has not been told to trust; this is the one type of our pipeline that it does not know.
 TRUSTED_TYPES = ["sklearn.compose._column_transformer.make_column_selector"]
@@ -72,6 +75,9 @@ def health(request: Request):
 @app.post("/predict", response_model=Prediction)
 def predict(person: ChurnRequest, request: Request):
     model = ready_model(request)
-    row = pd.DataFrame([person.model_dump()])[FEATURES]
-    chance = float(model.predict_proba(row)[0, 1])
+    inputs = person.model_dump()
+    started = time.perf_counter()
+    chance = float(model.predict_proba(pd.DataFrame([inputs])[FEATURES])[0, 1])
+    seconds = time.perf_counter() - started
+    log_request(request.headers.get("x-request-id"), inputs, chance, version_of(request), seconds)
     return Prediction(churn_chance=chance, model_version=version_of(request))
